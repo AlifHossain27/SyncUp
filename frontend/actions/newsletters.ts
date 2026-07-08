@@ -44,6 +44,17 @@ export async function update_newsletter(title: string, content: string, slug: st
     return { ok: resp.ok, status: resp.status, body: data };
 }
 
+export async function get_newsletter_send_status(uuid: string) {
+    const res = await fetch(`${API_BASE_URL}/api/newsletter/${uuid}/send-status/`, {
+        method: "GET",
+        headers: await authHeaders(),
+        cache: "no-store",
+    });
+
+    const body = await res.json().catch(() => null);
+    return { ok: res.ok, status: res.status, body };
+}
+
 export async function get_newsletter(url_slug: string) {
     const resp = await fetch(`${API_BASE_URL}/api/newsletter/${url_slug}/`, {
         method: "GET",

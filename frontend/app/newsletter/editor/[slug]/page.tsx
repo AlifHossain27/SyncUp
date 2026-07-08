@@ -8,7 +8,7 @@ import { useMemo, useState, useEffect } from 'react';
 import { BlockNoteEditor } from '@blocknote/core';
 import { Loader2 } from 'lucide-react';
 import Cover from '@/components/Cover';
-import { update_newsletter, get_newsletter } from '@/actions/newsletters';
+import { update_newsletter, get_newsletter, get_newsletter_send_status } from '@/actions/newsletters';
 
 const NewsLetterUpdatePage = () => {
     const { slug } = useParams<{ slug: string }>();
@@ -68,26 +68,51 @@ const NewsLetterUpdatePage = () => {
     }
 
     const handlePublish = async () => {
-        if (!editor) return;
-
-        setIsPublishing(true);
-        try {
-            const content = await editor.blocksToFullHTML(editor.document);
-            const new_slug = title.toLowerCase().replace(/\s+/g, "-")
-            const resp = await update_newsletter(title, content, new_slug, coverUrl, "published", slug)
-            if (resp.ok) {
-                toast("Newsletter published")
-                await router.push('/newsletter')
-            } else {
-                toast.error(
-                    `${resp.body?.detail} (Status ${resp.status})`
-                );
-                await router.refresh()
+            if (!editor) return;
+    
+            setIsPublishing(true);
+            try {
+                const content = await editor.blocksToFullHTML(editor.document);
+                const new_slug = title.toLowerCase().replace(/\s+/g, "-")
+                const resp = await update_newsletter(title, content, new_slug, coverUrl, "published", slug)
+                if (resp.ok) {
+                    toast("Newsletter published — sending emails...");
+                    pollSendStatus(resp.body.uuid);
+                    await router.push('/newsletter')
+                } else {
+                    toast.error(
+                        `${resp.body?.detail} (Status ${resp.status})`
+                    );
+                    await router.refresh()
+                }
+            } finally {
+                setIsPublishing(false);
             }
-        } finally {
-            setIsPublishing(false);
         }
-    }
+    
+        const pollSendStatus = (uuid: string) => {
+            const intervalId = setInterval(async () => {
+                const resp = await get_newsletter_send_status(uuid);
+                if (!resp.ok) {
+                    clearInterval(intervalId);
+                    return;
+                }
+    
+                const { send_status, total_recipients, sent_count, failed_count } = resp.body;
+    
+                if (send_status === "sent") {
+                    toast.success(`All ${total_recipients} emails sent successfully — none failed.`);
+                    clearInterval(intervalId);
+                } else if (send_status === "failed") {
+                    toast.error(`${failed_count} of ${total_recipients} emails failed to send.`);
+                    clearInterval(intervalId);
+                }
+                // if "sending", keep polling
+            }, 3000);
+    
+            // safety stop after 5 minutes in case something goes wrong
+            setTimeout(() => clearInterval(intervalId), 5 * 60 * 1000);
+        };
 
     const enableCover = () => {
         setCoverUrl("https://www.geoface.com/wp-content/themes/u-design/assets/images/placeholders/post-placeholder.jpg")
