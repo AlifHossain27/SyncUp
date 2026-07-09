@@ -77,7 +77,7 @@ const NewsletterViewPage: React.FC = () => {
       </h1>
       <div className="flex mb-6">
         <Avatar className="h-12 w-12">
-          <AvatarImage src="https://www.bracucc.org/_next/static/media/bucc-icon.f845a68c.svg" />
+          <AvatarImage src="bucc-logo.jpg" />
           <AvatarFallback>CN</AvatarFallback>
         </Avatar>
         <div className="flex flex-col text-sm">
