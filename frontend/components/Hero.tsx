@@ -36,7 +36,7 @@ const Hero = () => {
           <div className="relative group max-w-lg mx-auto order-first md:order-2">
             <div className="absolute -inset-2 bg-gradient-to-br from-primary/20 to-accent/20 rounded-2xl blur-lg opacity-60 group-hover:opacity-80 transition duration-500"></div>
              <Image 
-                src="https://www.bracucc.org/_next/static/media/bucc-icon.f845a68c.svg" 
+                src="/bucc-logo.jpg" 
                 alt="Abstract digital art"
                 width={700}
                 height={500}
